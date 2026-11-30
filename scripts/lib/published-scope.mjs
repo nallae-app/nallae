@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import '../../web/release-scope.js';
+import {correctFestivalDates} from './festival-date-corrections.mjs';
 
 export const CONTENT_SCOPE = globalThis.JippiReleaseScope.version;
 export const isAllowedNewsItem = globalThis.JippiReleaseScope.isAllowedNewsItem;
@@ -23,6 +24,14 @@ export function sanitizePublishedData(directory, {now = new Date()} = {}) {
     if (fs.lstatSync(file).isSymbolicLink()) throw Error('Invalid published news file');
     const data=JSON.parse(fs.readFileSync(file,'utf8'));
     fs.writeFileSync(file,JSON.stringify(scopedNews(data,{now,demo:name === 'demo-news.json'})));
+  }
+  // Apply the organizer's correction to newly collected and retained Pages data alike.
+  const festivalsFile=path.join(directory,'festivals.json');
+  if (fs.existsSync(festivalsFile)) {
+    if (fs.lstatSync(festivalsFile).isSymbolicLink()) throw Error('Invalid published festivals file');
+    const data=JSON.parse(fs.readFileSync(festivalsFile,'utf8'));
+    const corrected=correctFestivalDates(data,now);
+    if (corrected !== data) fs.writeFileSync(festivalsFile,JSON.stringify(corrected));
   }
   // 이전 버전의 응급 출처를 요구하던 health marker는 복원·서버 경로에서 재사용하지 않는다.
   const healthFile=path.join(directory,'collection-health.json');
