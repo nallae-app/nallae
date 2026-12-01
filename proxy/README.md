@@ -39,6 +39,8 @@ GitHub Actions(collect.mjs) ──x-nallae-token──▶ Vercel 함수(icn1, �
 
 ## 맛집 방문 체크
 
+운영 프로젝트의 추천 저장소는 도쿄(hnd1) 리전의 Upstash Free 플랜을 사용합니다. Production 환경에만 연결합니다. 배포 후 아래 조회로 추천 수를 확인합니다.
+
 `/api/checkins`는 체크한 맛집별 공개 합계를 제공합니다. 운영 데이터는 여러 함수 인스턴스가 함께 쓰는 Redis에 보관합니다. Vercel 프로젝트에 Upstash Redis를 연결하고 Production 환경에 `UPSTASH_REDIS_REST_URL`과 `UPSTASH_REDIS_REST_TOKEN`을 설정합니다. Marketplace가 제공하는 `KV_REST_API_URL`, `KV_REST_API_TOKEN` 이름도 사용할 수 있습니다. 서버에 쓰기 권한이 필요합니다. 이 값은 앱에 넣지 않습니다. [Upstash Redis REST API](https://upstash.com/docs/redis/features/restapi)
 
 - 조회는 `GET /api/checkins?ids=...`로 알려진 식당 ID를 최대 30개 요청합니다. 서버는 각 식당의 현재 체크 수를 반환합니다. 저장소가 연결되지 않으면 503을 반환합니다.
