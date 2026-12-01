@@ -1995,6 +1995,7 @@ function renderPlaces() {
   if(selection&&foodIndex?.counts?.[code]>0)exploreTools.insertAdjacentHTML('beforeend','<button type="button" class="food-map" data-more-food>이 동네 식품안심업소 '+foodIndex.counts[code].toLocaleString('ko-KR')+'곳도 보기 · 맛 평가 아님</button>');
   exploreTools.querySelector('.food-controls').classList.add('places-controls');
   exploreTools.insertAdjacentHTML('beforeend','<div class="explore-toggle places-shortcuts"><button type="button" data-places-saved aria-pressed="'+placesOnlySaved+'">가보고 싶은 곳 '+all.filter(x=>savedPlaces.has(x.id)).length+'</button>'+(code?'<button type="button" data-places-scope="local" aria-pressed="'+!placesShowAll+'">선택 지역</button><button type="button" data-places-scope="all" aria-pressed="'+placesShowAll+'">전국 찾기</button>':'')+'</div>');
+  exploreTools.insertAdjacentHTML('beforeend','<button type="button" class="food-map" data-contribution-open>목록에 없는 맛집 제보</button>');
   renderPlaceCards();
 }
 function renderPlaceCards() {
@@ -2010,6 +2011,7 @@ function renderPlaceCards() {
     : '<li class="empty">조건에 맞는 식당이 없어요.'+(code&&!placesShowAll?'<div class="empty-actions"><button type="button" data-places-all>전국에서 같은 검색 보기</button></div>':'')+'</li>';
   const scroll=feedEl.scrollTop;
   feedEl.innerHTML=head+(shown.slice(0,placesLimit).map(placeCard).join('')||(placesOnlySaved?'<li class="empty">이 조건에 저장한 식당이 없어요. 마음에 드는 식당에서 ‘가보고 싶어요’를 눌러 모아보세요.</li>':empty))+(shown.length>placesLimit?'<li><button type="button" data-places-more>식당 더 보기 ('+placesLimit+' / '+shown.length+')</button></li>':'');
+  globalThis.JippiRestaurantChecks?.refresh(feedEl);
   feedEl.scrollTop=scroll;
   placeMapItems=shown;
   renderPlaceMarkers(shown);
@@ -2047,7 +2049,7 @@ function placeCard(x) {
   const src=officialUrl ? PLACE_SOURCE[x.source.type]+' · <a class="food-map" href="'+escapeAttr(officialUrl)+'" target="_blank" rel="noopener noreferrer">공식 자료 ↗</a>' : x.source.type==='video'
     ? escapeHtml(x.source.channel||'영상')+' 영상 소개'+(x.source.url&&/^https:\/\/(www\.)?(youtube\.com|youtu\.be)\//.test(x.source.url)?' · <a class="food-map" href="'+escapeAttr(x.source.url)+'" target="_blank" rel="noopener noreferrer">공식 영상 보기 ↗</a>':'')
     : (x.source.type==='menu'?'매장 공식 메뉴':'운영자 추천 · 주관적 의견');
-  return '<li class="festival-card place-card" data-place-id="'+escapeHtml(x.id)+'"><h3>'+escapeHtml(x.name+(x.branch?' '+x.branch:''))+'</h3><p>'+escapeHtml(x.food||'음식 분류 미확인')+' · '+escapeHtml(x.district)+'</p><p class="card-address">'+escapeHtml(x.address)+'</p><p class="place-source">'+src+'</p><button type="button" class="save-place" data-save-place="'+escapeHtml(x.id)+'" aria-pressed="'+savedPlaces.has(x.id)+'">'+(savedPlaces.has(x.id)?'♥ 저장했어요':'♡ 가보고 싶어요')+'</button>'+(placeLocation(x)?'<button type="button" data-place-map="'+escapeHtml(x.id)+'">지도에서 보기</button>':'<p class="place-checked">지도 위치 미확인 · 주소로 찾아보세요</p>')+addressLink(x.address)+'<p class="place-checked">'+(x.sourceDate?'지정 자료 '+escapeHtml(x.sourceDate)+(x.kindDate?' · 업종 자료 '+escapeHtml(x.kindDate):''):'정보 확인 '+escapeHtml(x.checkedAt))+'</p></li>';
+  return '<li class="festival-card place-card" data-place-id="'+escapeHtml(x.id)+'"><h3>'+escapeHtml(x.name+(x.branch?' '+x.branch:''))+'</h3><p>'+escapeHtml(x.food||'음식 분류 미확인')+' · '+escapeHtml(x.district)+'</p><p class="card-address">'+escapeHtml(x.address)+'</p><p class="place-source">'+src+'</p><button type="button" class="save-place" data-save-place="'+escapeHtml(x.id)+'" aria-pressed="'+savedPlaces.has(x.id)+'">'+(savedPlaces.has(x.id)?'♥ 저장했어요':'♡ 가보고 싶어요')+'</button>'+(placeLocation(x)?'<button type="button" data-place-map="'+escapeHtml(x.id)+'">지도에서 보기</button>':'<p class="place-checked">지도 위치 미확인 · 주소로 찾아보세요</p>')+addressLink(x.address)+'<div hidden data-public-place="'+escapeHtml(x.id)+'"></div><p class="place-checked">'+(x.sourceDate?'지정 자료 '+escapeHtml(x.sourceDate)+(x.kindDate?' · 업종 자료 '+escapeHtml(x.kindDate):''):'정보 확인 '+escapeHtml(x.checkedAt))+'</p></li>';
 }
 feedEl.addEventListener('click',e=>{const b=e.target.closest('[data-place-map]');if(!b)return;const x=allPlaceItems().find(x=>x.id===b.dataset.placeMap),p=x&&placeLocation(x);if(!p)return;atHome=false;selectionAutoFit=false;setSheetStage(0);clearTimeout(sheetFitTimer);map.setView([p.lat,p.lon],17,{animate:false});renderPlaceMarkers();placeMarkerById.get(x.id)?.openPopup();});
 exploreTools.addEventListener('input',e=>{ if(e.target.matches('[data-places-search]')) { placesQuery=e.target.value; placesLimit=40; renderPlaceCards(); } });

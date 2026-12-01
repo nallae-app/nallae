@@ -110,7 +110,10 @@
       const label = place.kindDate || place.sourceDate ? '메뉴 자료 ' : '자료 확인 ';
       li.append(textNode('small',label + date.replaceAll('-','.'),'dining-date'));
     }
-    li.append(actions);
+    const check = document.createElement('div');
+    check.hidden = true;
+    check.dataset.publicPlace = place.id;
+    li.append(check, actions);
     return li;
   }
   function render() {
@@ -183,6 +186,7 @@
     const active = document.activeElement;
     const focused = result.contains(active) ? active.closest('[data-dining-place]')?.dataset.diningPlace : null;
     result.replaceChildren(...chunks);
+    globalThis.JippiRestaurantChecks?.refresh(result);
     function findControl(id, action) {
       return Array.from(result.querySelectorAll('[data-dining-action]')).find(el =>
         el.dataset.diningAction === action && el.closest('li').dataset.diningPlace === id);

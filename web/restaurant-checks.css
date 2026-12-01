@@ -1,0 +1,14 @@
+[data-public-place] { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; margin: 4px 0; }
+[data-public-place][hidden] { display: none; }
+[data-public-place] .public-check-button {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 4px 13px;
+  border: 1px solid var(--border-sgg, var(--line)); border-radius: 22px;
+  background: var(--surface, var(--card)); color: var(--text, var(--ink));
+  font: inherit; font-size: 13px; font-weight: 650; line-height: 1.4; cursor: pointer;
+}
+[data-public-place] .public-check-button[aria-pressed="true"] {
+  border-color: var(--brand, var(--accent)); color: var(--brand, var(--accent));
+  background: var(--selection-fill, var(--light));
+}
+.public-check-message { color: var(--text-muted, var(--muted)); font-size: 12px; line-height: 1.5; }
+.public-check-message:empty { display: none; }

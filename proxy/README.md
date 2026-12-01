@@ -36,3 +36,13 @@ GitHub Actions(collect.mjs) ──x-nallae-token──▶ Vercel 함수(icn1, �
 - 수정 배포 `2fc4546` 후 공식 예시 지점 실조회 성공: 5km 55곳(1,839~2,548원), 10km 189곳(1,820~2,548원), 15km 409곳(1,815~2,549원). 등록된 키는 사용 가능하다. 공백 처리와 인증 파라미터 전환 중 어느 처리가 원인이었는지는 별도 노출하지 않아 단정하지 않는다.
 - 노원 공개 고정 지점 실조회: 5km 44곳(1,823~1,894원). 모든 좌표의 직선거리를 재계산해 5km 이내, 중복 없음, 거리순 응답을 확인했다. `node scripts/verify-nearby-fuel.mjs --live --nowon`으로 같은 검사를 수행한다. 가격·건수는 해당 검증 시점 값이다.
 - 배포된 웹의 app.js·nearby-fuel.js·sw.js가 로컬 최종본과 일치했고 캐시 버전은 v62다. 정렬과 비싼 근처 주유소 유지, 지도·목록 일치는 자동 테스트로 검증했다. 실기기 터치 검증은 수행하지 않았다.
+
+## 맛집 방문 체크
+
+`/api/checkins`는 체크한 맛집별 공개 합계를 제공합니다. 운영 데이터는 여러 함수 인스턴스가 함께 쓰는 Redis에 보관합니다. Vercel 프로젝트에 Upstash Redis를 연결하고 Production 환경에 `UPSTASH_REDIS_REST_URL`과 `UPSTASH_REDIS_REST_TOKEN`을 설정합니다. Marketplace가 제공하는 `KV_REST_API_URL`, `KV_REST_API_TOKEN` 이름도 사용할 수 있습니다. 서버에 쓰기 권한이 필요합니다. 이 값은 앱에 넣지 않습니다. [Upstash Redis REST API](https://upstash.com/docs/redis/features/restapi)
+
+- 조회는 `GET /api/checkins?ids=...`로 알려진 식당 ID를 최대 30개 요청합니다. 서버는 각 식당의 현재 체크 수를 반환합니다. 저장소가 연결되지 않으면 503을 반환합니다.
+- `POST /api/checkins`의 JSON은 `id`, 64자리 임의 16진수 `device`, 불리언 `checked`를 담습니다. 같은 체크의 재전송은 한 번만 집계되며 체크 해제는 해당 기기의 체크만 지웁니다. 방문 인증이나 실시간 혼잡도를 뜻하지 않습니다.
+- Redis에는 식당별로 서로 다른 해시를 저장합니다. 기능에서 이름, 후기, GPS를 받지 않습니다. 과도한 요청을 제한할 때는 연결 IP에서 매시 달라지는 해시를 만들고 유효기간을 한 시간으로 둡니다. 기본 한도는 네트워크별로 매시 쓰기 요청 60건, 묶음 조회 900건입니다. IPv6는 /64로 묶습니다. [Vercel 요청 헤더](https://vercel.com/docs/headers/request-headers)
+- 공용 합계가 유지되도록 Redis 데이터베이스를 영구 서비스로 운용합니다. 배포 직후에는 공개 식당 ID를 조회해 HTTP 200과 정수 집계를 확인합니다. 실제 방문 통계에 검수 데이터를 남기지 않도록 쓰기 검수는 별도 검수 저장소를 사용합니다.
+- 맛집 목록을 바꿀 때 `node scripts/build-checkin-catalog.mjs`로 서버 허용 목록을 갱신합니다. `node --test scripts/test/restaurant-checkin-api.test.mjs`가 웹 목록과 서버 목록의 일치를 검사합니다.
