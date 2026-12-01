@@ -20,7 +20,7 @@ function client(fetch, ids = ['place-a'], data = new Map()) {
   const slots = ids.map(id => Object.assign(element(), {dataset:{publicPlace:id}, hidden:true}));
   const listeners = new Map();
   const root = {addEventListener:(type, fn) => listeners.set(type, fn), closest:() => null, querySelectorAll:() => slots};
-  const ctx = vm.createContext({window:{addEventListener() {}}, document:{addEventListener() {}, createElement:element},
+  const ctx = vm.createContext({window:{addEventListener() {}}, document:{addEventListener() {}, createElement:element, getElementById:() => null},
     navigator:{}, crypto:webcrypto, fetch, setInterval() {}, setTimeout, clearTimeout, AbortController,
     localStorage:{getItem:key => data.get(key) ?? null, setItem:(key, value) => data.set(key,value), removeItem:key => data.delete(key)}});
   vm.runInContext(program, ctx);

@@ -18,7 +18,14 @@ return counts
 `;
 const writeScript = limitScript + `
 if ARGV[3] == '1' then
-  redis.call('SADD', KEYS[2], ARGV[4])
+  if redis.call('SISMEMBER', KEYS[2], ARGV[4]) == 0 then
+    if redis.call('SISMEMBER', KEYS[3], ARGV[4]) == 0 then
+      if redis.call('SCARD', KEYS[3]) >= tonumber(ARGV[5]) then return -1 end
+      redis.call('SADD', KEYS[3], ARGV[4])
+      redis.call('EXPIRE', KEYS[3], ARGV[1])
+    end
+    redis.call('SADD', KEYS[2], ARGV[4])
+  end
 else
   redis.call('SREM', KEYS[2], ARGV[4])
 end
@@ -72,7 +79,9 @@ export function createCheckinService({ command, secret, now = Date.now }) {
     async change({ id, device, checked }, ip) {
       // Per-venue hashes prevent building a cross-restaurant record from stored membership.
       const member = createHash('sha256').update('jippi-check-v1\0' + id + '\0' + device).digest('hex');
-      const count = await command(['EVAL', writeScript, 2, limitKey(ip, 'write'), venueKey(id), 3600, 60, checked ? '1' : '0', member]);
+      const network = limitKey(ip, 'write');
+      const count = await command(['EVAL', writeScript, 3, network, venueKey(id), network + ':venue:' + id,
+        3600, 60, checked ? '1' : '0', member, 8]);
       if (count === -1) throw Error('rate-limited');
       if (!Number.isSafeInteger(count) || count < 0) throw Error('unavailable');
       return { id, checked, count };

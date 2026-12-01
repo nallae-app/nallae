@@ -12,3 +12,5 @@
 }
 .public-check-message { color: var(--text-muted, var(--muted)); font-size: 12px; line-height: 1.5; }
 .public-check-message:empty { display: none; }
+
+#restaurant-check-note { margin: 6px 0; color: var(--text-muted, var(--muted)); font-size: 12px; line-height: 1.55; }

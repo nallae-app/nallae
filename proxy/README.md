@@ -43,6 +43,6 @@ GitHub Actions(collect.mjs) ──x-nallae-token──▶ Vercel 함수(icn1, �
 
 - 조회는 `GET /api/checkins?ids=...`로 알려진 식당 ID를 최대 30개 요청합니다. 서버는 각 식당의 현재 체크 수를 반환합니다. 저장소가 연결되지 않으면 503을 반환합니다.
 - `POST /api/checkins`의 JSON은 `id`, 64자리 임의 16진수 `device`, 불리언 `checked`를 담습니다. 같은 체크의 재전송은 한 번만 집계되며 체크 해제는 해당 기기의 체크만 지웁니다. 방문 인증이나 실시간 혼잡도를 뜻하지 않습니다.
-- Redis에는 식당별로 서로 다른 해시를 저장합니다. 기능에서 이름, 후기, GPS를 받지 않습니다. 과도한 요청을 제한할 때는 연결 IP에서 매시 달라지는 해시를 만들고 유효기간을 한 시간으로 둡니다. 기본 한도는 네트워크별로 매시 쓰기 요청 60건, 묶음 조회 900건입니다. IPv6는 /64로 묶습니다. [Vercel 요청 헤더](https://vercel.com/docs/headers/request-headers)
+- Redis에는 식당별로 서로 다른 해시를 저장합니다. 기능에서 이름, 후기, GPS를 받지 않습니다. 과도한 요청을 제한할 때는 연결 IP에서 매시 달라지는 해시를 만들고 유효기간을 한 시간으로 둡니다. 기본 한도는 네트워크별로 매시 쓰기 요청 60건, 묶음 조회 900건입니다. 한 네트워크에서 같은 맛집에 매시 처음 체크할 수 있는 기기는 8개입니다. 이 한도에 도달해도 앞서 체크한 기기의 재전송과 취소를 처리합니다. IPv6는 /64로 묶습니다. [Vercel 요청 헤더](https://vercel.com/docs/headers/request-headers)
 - 공용 합계가 유지되도록 Redis 데이터베이스를 영구 서비스로 운용합니다. 배포 직후에는 공개 식당 ID를 조회해 HTTP 200과 정수 집계를 확인합니다. 실제 방문 통계에 검수 데이터를 남기지 않도록 쓰기 검수는 별도 검수 저장소를 사용합니다.
 - 맛집 목록을 바꿀 때 `node scripts/build-checkin-catalog.mjs`로 서버 허용 목록을 갱신합니다. `node --test scripts/test/restaurant-checkin-api.test.mjs`가 웹 목록과 서버 목록의 일치를 검사합니다.

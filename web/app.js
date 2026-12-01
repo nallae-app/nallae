@@ -1995,7 +1995,7 @@ function renderPlaces() {
   if(selection&&foodIndex?.counts?.[code]>0)exploreTools.insertAdjacentHTML('beforeend','<button type="button" class="food-map" data-more-food>이 동네 식품안심업소 '+foodIndex.counts[code].toLocaleString('ko-KR')+'곳도 보기 · 맛 평가 아님</button>');
   exploreTools.querySelector('.food-controls').classList.add('places-controls');
   exploreTools.insertAdjacentHTML('beforeend','<div class="explore-toggle places-shortcuts"><button type="button" data-places-saved aria-pressed="'+placesOnlySaved+'">가보고 싶은 곳 '+all.filter(x=>savedPlaces.has(x.id)).length+'</button>'+(code?'<button type="button" data-places-scope="local" aria-pressed="'+!placesShowAll+'">선택 지역</button><button type="button" data-places-scope="all" aria-pressed="'+placesShowAll+'">전국 찾기</button>':'')+'</div>');
-  exploreTools.insertAdjacentHTML('beforeend','<button type="button" class="food-map" data-contribution-open>목록에 없는 맛집 제보</button>');
+  exploreTools.insertAdjacentHTML('beforeend','<button type="button" class="food-map" data-contribution-open>목록에 없는 맛집 제보</button><p id="restaurant-check-note" hidden>공개 추천은 방문 인증 없이 남길 수 있어요. 이름 없이 식당별 추천 수만 보여요.</p>');
   renderPlaceCards();
 }
 function renderPlaceCards() {

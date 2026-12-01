@@ -33,6 +33,7 @@
       button = document.createElement('button');
       button.type = 'button';
       button.className = 'public-check-button';
+      button.setAttribute('aria-describedby', 'restaurant-check-note');
       button.dataset.diningAction = 'public-check';
       const status = document.createElement('span');
       status.className = 'public-check-message';
@@ -57,6 +58,10 @@
   }
   function slots() {
     return [...roots].flatMap(root => [...root.querySelectorAll('[data-public-place]')]);
+  }
+  function updateNote() {
+    const note = document.getElementById('restaurant-check-note');
+    if (note) note.hidden = !slots().some(slot => !slot.hidden);
   }
   function update(id) {
     for (const slot of slots()) if (slot.dataset.publicPlace === id) paint(slot);
@@ -88,6 +93,7 @@
         s.loading = false;
       }
       for (const slot of slots()) if (ids.includes(slot.dataset.publicPlace)) paint(slot);
+      updateNote();
     }
   }
   function refresh(root) {
@@ -103,6 +109,7 @@
       const s = state(id);
       if (!s.loading && !s.writing && Date.now() - s.readAt >= refreshAfter) ids.add(id);
     }
+    updateNote();
     const list = [...ids];
     for (let start = 0; start < list.length; start += batchSize) void readBatch(list.slice(start, start + batchSize));
   }

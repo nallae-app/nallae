@@ -1,6 +1,6 @@
 // 앱 껍데기는 캐시해서 바로 열리게, 소식(news.json)은 항상 네트워크 우선.
-importScripts('release-scope.js?v=99');
-const VERSION = 'nallae-v99';
+importScripts('release-scope.js?v=100');
+const VERSION = 'nallae-v100';
 const mealCatalogFiles = ['places','heritage-restaurants','place-locations','meal-restaurant-coordinates'];
 const SHELL = [
   ...mealCatalogFiles.map(name => 'data/' + name + '.json?v=' + VERSION.slice(8)),
@@ -15,7 +15,7 @@ const SHELL = [
   'icons/apple-touch-icon-v2.png', 'icons/icon-192.png?v=2', 'icons/icon-512.png?v=2', 'icons/maskable-512.png?v=2',
   'icons/favicon-light-32.png', 'icons/favicon-dark-32.png',
   'about.html', 'privacy.html', 'doc.css',
-].map(path=>/\.(?:js|css)$/.test(path)&&!path.startsWith('vendor/')?path+'?v=99':path);
+].map(path=>/\.(?:js|css)$/.test(path)&&!path.startsWith('vendor/')?path+'?v=100':path);
 
 self.addEventListener('install', (e) => {
   // GitHub Pages는 max-age=600을 보낸다. 기본 요청이면 새 버전 캐시에 10분 묵은 이전 파일이 담길 수 있어 HTTP 캐시를 건너뛴다.
