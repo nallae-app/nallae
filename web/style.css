@@ -1107,3 +1107,189 @@ dialog::backdrop { background:#0B1B3366; backdrop-filter:blur(3px); }
 }
 
 #map.restaurant-no-pin ~ .map-controls #btn-locate { display:none; }
+
+/* 맛집 검색과 결과. 접힌 시트의 기존 표시 규칙이 우선하도록 범위를 한정한다. */
+:where(.panel[data-explore-layer="places"]) > .explore-tools:has(.places-controls) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.18fr);
+  gap: 6px;
+  padding: 0 12px 2px;
+}
+.panel[data-explore-layer="places"] .explore-tools > * {
+  grid-column: 1 / -1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.panel[data-explore-layer="places"] .source-disclosure summary,
+.panel[data-explore-layer="places"] .source-disclosure .disclosure-text {
+  white-space: normal;
+  overflow: visible;
+}
+.places-controls { cursor: auto; }
+.places-controls .food-search input {
+  min-width: 0;
+  border: 1px solid var(--border-sgg);
+  border-radius: 14px;
+  background: var(--surface);
+  letter-spacing: -.025em;
+}
+.places-controls .food-search input::placeholder { color: var(--text-muted); }
+.places-controls .food-search input:focus {
+  border-color: var(--brand);
+  outline: 2px solid var(--selection-fill);
+}
+.places-controls .explore-toggle {
+  display: grid;
+  /* 한 줄에 최대 3칸. 글자를 키우면 2칸, 1칸으로 자연스럽게 줄어든다. */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(5.6rem, 33.333% - 4px)), 1fr));
+  gap: 5px;
+}
+.places-controls .explore-toggle button,
+.places-shortcuts button,
+.panel[data-explore-layer="places"] .explore-tools > .food-map {
+  min-width: 0;
+  min-height: 44px;
+  margin: 0;
+  padding: 5px 3px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: var(--surface-muted);
+  color: var(--text);
+  font-size: .8125rem;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -.025em;
+  white-space: normal;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  text-align: center;
+  justify-content: center;
+}
+.places-controls .explore-toggle button[aria-pressed="true"],
+.places-shortcuts button[aria-pressed="true"],
+.panel[data-explore-layer="places"] .save-place[aria-pressed="true"] {
+  background: #ffda74;
+  color: #212939;
+  font-weight: 750;
+}
+.panel[data-explore-layer="places"] .places-shortcuts {
+  margin: 0;
+  gap: 5px;
+}
+.panel[data-explore-layer="places"] .places-shortcuts:not(:has([data-places-scope])) {
+  grid-column: 1;
+}
+.places-shortcuts button { flex: 1 1 auto; }
+.panel[data-explore-layer="places"] .explore-tools > [data-contribution-open] {
+  background: var(--selection-fill);
+  color: var(--brand);
+  font-weight: 700;
+}
+.panel[data-explore-layer="places"] .places-shortcuts:not(:has([data-places-scope])) + [data-contribution-open] {
+  grid-column: 2;
+}
+.panel[data-explore-layer="places"] #feed { padding-inline: 12px; }
+.panel[data-explore-layer="places"] #feed .explore-source { padding: 8px 2px; }
+.panel[data-explore-layer="places"] #feed li.place-card {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 6px;
+  margin-bottom: 12px;
+  padding: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border-sgg);
+  border-radius: 18px;
+}
+.panel[data-explore-layer="places"] #feed .place-card > :is(h3,p) {
+  grid-column: 1 / -1;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.panel[data-explore-layer="places"] #feed .place-card h3 {
+  font-size: 1.125rem;
+  line-height: 1.4;
+  letter-spacing: -.035em;
+}
+.panel[data-explore-layer="places"] .place-card > :is(button,a,[data-public-place]),
+.panel[data-explore-layer="places"] .public-check-button,
+.panel[data-explore-layer="places"] [data-places-more] {
+  justify-content: center;
+  min-height: 44px;
+  min-width: 0;
+  margin: 0;
+  padding: 5px 3px;
+  font-size: .8125rem;
+  line-height: 1.4;
+  font-weight: 650;
+  text-align: center;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.panel[data-explore-layer="places"] .place-card > [data-public-place] { padding: 0; }
+.panel[data-explore-layer="places"] .public-check-button { width: 100%; }
+.panel[data-explore-layer="places"] :is([data-place-map],[data-places-more]) {
+  border: 1px solid var(--border-sgg);
+  background: var(--surface-muted);
+  border-radius: 12px;
+}
+.panel[data-explore-layer="places"] [data-places-more] { width: 100%; }
+.panel[data-explore-layer="places"] .place-card a { text-underline-offset: 3px; }
+/* Home and map share a navigation rhythm and a distinct current page. */
+.panel-footer.main-navigation {
+  gap: 0;
+  padding: 4px 8px calc(4px + env(safe-area-inset-bottom));
+  font-family: 'Wanted Sans', Pretendard, sans-serif;
+}
+.panel-footer.main-navigation :is(button, .meal-home-link) {
+  min-height: 54px; min-width: 0; padding-inline: 0; gap: 4px;
+  font-size: 12px; font-weight: 620; letter-spacing: -.025em;
+}
+.panel-footer.main-navigation button[aria-pressed=true] {
+  color: var(--text); border-radius: 16px;
+  background: var(--selection-fill); font-weight: 800;
+}
+.panel-footer.main-navigation button[aria-pressed=true] svg { color: var(--brand); }
+.panel-footer.main-navigation button[aria-pressed=true]::after { content:none; }
+.panel-footer.main-navigation :is(button,a):focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+.topbar .brand h1 { font-weight: 800; letter-spacing: -.045em; font-size: 24px; }
+.topbar .brand { gap: 6px; }
+.topbar .brand .logo { width: 34px; height: 34px; flex-basis:34px; }
+@media(max-width:355px) {
+  .topbar .brand h1 { font-size:21px; }
+  .topbar .brand .logo { width: 29px; height: 29px; flex-basis:29px; }
+}
+
+:root[data-navigation="places"] .panel-head { padding-inline: 12px; gap: 0; }
+:root[data-navigation="places"] .panel-head p { margin: 0; font-size: 14px; line-height: 1.45; }
+:root[data-navigation="places"] .panel-head h2:empty { display:none; }
+:root[data-navigation="places"] .panel-head #collection-status { min-height: 36px; }
+:root[data-navigation="saved"] .saved-tabs { display: grid; grid-template-columns:repeat(4,minmax(0,1fr)); }
+:root[data-navigation="saved"] .saved-tabs button { padding-inline:2px; font-weight:670; font-size:14px; }
+.saved-empty {
+  display:flex; flex-flow:column; align-items:center;
+  margin:clamp(8px,5vh,56px) auto 20px;
+  padding:12px 8px 28px;
+  text-align:center; color:var(--text);
+  font-family:'Wanted Sans',Pretendard,sans-serif;
+}
+.saved-empty img { width:clamp(140px,24vh,206px); height:auto; }
+.saved-empty h3 { font-size:22px; margin:10px 0 6px; letter-spacing:-.04em; font-weight:790; }
+.saved-empty p { color:var(--text-muted); font-size:15px; margin:0; line-height:1.55; }
+.saved-empty a {
+  display:inline-flex; padding:0 26px; margin-top:18px; min-height:48px; align-items:center;
+  background:#ffcc55; color:#152841; text-decoration:none;
+  font-size:15px; font-weight:750; border-radius:16px;
+}
+.saved-empty a:focus-visible { outline:2px solid var(--brand); outline-offset:3px; }
+
+
+/* 목록이 끝까지 올라오면 지도 조각만 남지 않도록 출처 줄 뒤의 배경을 정리한다. */
+@media(max-width:759px) {
+  :root:has(.panel[data-edge="full"]:not(.restaurant-focus-panel,.sheet-dragging)) #map::after {
+    content: ''; position:absolute; inset:0 0 auto; height:calc(100% - var(--map-sheet-height)); background:var(--bg); z-index:850; pointer-events:none;
+  }
+  :root:has(.panel[data-edge="full"]) #map .leaflet-control-attribution {
+    background:var(--bg); color:var(--text-muted); font-size:9px; line-height:12px;
+  }
+  :root:has(.panel[data-edge="full"]) #map .leaflet-control-attribution a { color:inherit; }
+}

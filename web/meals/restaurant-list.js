@@ -34,12 +34,16 @@
     result.querySelectorAll('button[data-dining-action="save"]').forEach(syncSave);
   });
   let menu = '', limit = batch, district = null, districtPoint = null;
+  function notifyDiningUpdate() {
+    document.dispatchEvent(new CustomEvent('jippi-dining-update'));
+  }
   const locationOrder = JippiRestaurantLocation.create(navigator, state => {
     const point = state.point;
-    if (districtPoint === point) { render(); return; }
+    if (districtPoint === point) { render(); notifyDiningUpdate(); return; }
     district = null;
     districtPoint = point;
     render();
+    notifyDiningUpdate();
     if (point) JippiRestaurantRegion.find(point).catch(() => null).then(code => {
       if (districtPoint === point) { district = code; render(); }
     });
@@ -59,7 +63,30 @@
         sources.set(name, {state:'ready', items});
       })
       .catch(() => sources.set(name, {state:'failed'}))
-      .finally(() => {clearTimeout(timer); render();});
+      .finally(() => {
+        clearTimeout(timer);
+        render();
+        notifyDiningUpdate();
+      });
+  }
+  function restaurantData() {
+    const items = fileNames.slice(0, 2).flatMap(name => sources.get(name)?.items || []);
+    const coords = {...sources.get('meal-restaurant-coordinates')?.items, ...sources.get('place-locations')?.items};
+    return {items, coords};
+  }
+  // 이미 확인한 위치만 사용한다. 재조회 중 표시되는 직전 위치로 새 메뉴를 추천하지 않는다.
+  function nearbyMenus(names) {
+    const {status, point} = locationOrder.getState();
+    if (document.hidden || status !== 'ready' || !point ||
+        fileNames.some(name => sources.get(name)?.state !== 'ready')) return null;
+    const {items, coords} = restaurantData();
+    const nearby = new Map();
+    for (const name of new Set(names)) {
+      const matches = JippiMealRestaurants.find(name, items, coords, point)
+        .filter(row => Number.isFinite(row.distanceKm) && row.distanceKm <= 5);
+      if (matches.length) nearby.set(name, {count: matches.length, distanceKm: matches[0].distanceKm});
+    }
+    return nearby;
   }
   function textNode(tag, text, className) {
     const el = document.createElement(tag);
@@ -124,8 +151,7 @@
     const anyMenuData = catalogs.some(s => s?.state === 'ready');
     const locationsMissing = fileNames.slice(2).some(n => sources.get(n)?.state === 'failed');
     const state = locationOrder.getState();
-    const items = catalogs.flatMap(s => s?.items || []);
-    const coords = {...sources.get('meal-restaurant-coordinates')?.items, ...sources.get('place-locations')?.items};
+    const {items, coords} = restaurantData();
     const matches = JippiMealRestaurants.find(menu, items, coords, state.point);
     const count = matches.length;
     document.querySelector('#dining-count').textContent = count ? (pending || missing ? '확인된 ' : '전국 ') + count + '곳' : '';
@@ -221,7 +247,7 @@
   function remember(id) {
     if (!menu) return;
     const date = document.querySelector('#issue-date').dateTime;
-    try { history.replaceState({...history.state, jippiDining:{date,limit,id}},''); } catch {}
+    try { history.replaceState({...history.state, jippiDining:{date,limit,id,menu}},''); } catch {}
   }
   function restore(context) {
     returnTo = typeof context?.id === 'string' ? context.id : null;
@@ -260,5 +286,5 @@
   });
   window.addEventListener('pagehide',() => locationOrder.deactivate());
   window.addEventListener('pageshow',activate);
-  globalThis.JippiDiningList = Object.freeze({show,hide,restore,forgetReturn});
+  globalThis.JippiDiningList = Object.freeze({show,hide,restore,forgetReturn,nearbyMenus});
 })();

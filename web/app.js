@@ -52,7 +52,7 @@ function applyTheme() {
   const theme = themeMode === 'system' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : themeMode;
   root.dataset.theme = theme;
   const favicon = document.getElementById('app-favicon');
-  if (favicon) favicon.href = 'icons/favicon-' + theme + '-32.png';
+  if (favicon) favicon.href = theme === 'dark' ? 'icons/a6/favicon-dark.png' : 'icons/a6/favicon.png';
   themeButtons.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.themeChoice===themeMode)));
   document.querySelectorAll('meta[name="theme-color"]').forEach(meta=>meta.setAttribute('content',theme==='dark'?'#0B1B33':'#FFF7E8'));
 }
@@ -1162,7 +1162,9 @@ function keyboardInset() {
 }
 function sheetHeights() {
   const H = innerHeight - keyboardInset();
-  const full = Math.max(0, H - document.querySelector('.topbar').getBoundingClientRect().bottom - 8);
+  const credits = document.querySelector('#map .leaflet-control-attribution');
+  const headerBottom = document.querySelector('.topbar').getBoundingClientRect().bottom;
+  const full = Math.max(0, H - headerBottom - Math.max(8, (credits?.offsetHeight || 0) + 4));
   const handleH = handle.offsetHeight + parseFloat(getComputedStyle(handle).marginBottom);
   const pad = parseFloat(getComputedStyle(panel).paddingBottom);
   const folded = handleH + sheetHead.offsetHeight + (document.querySelector('.panel-footer')?.offsetHeight || 0) + pad;
@@ -1208,14 +1210,16 @@ function firstTwoHeight() {
 // 전체 단계의 목록 자리가 좁으면 상단 고정 영역까지 함께 스크롤해 마지막 소식·상세·버튼에 닿게 한다
 function applySheetHeight(heights) {
   const before = parseFloat(panel.style.height) || 0, h = heights[sheetStage];
+  panel.dataset.edge = h === heights[2] ? 'full' : 'map';
   panel.style.height = h + 'px';
   root.style.setProperty('--map-sheet-height',h+'px');
   syncMapControls();
   // 중간에서 앞 두 소식을 다 담지 못하면 손잡이에 '전체 목록 보기'를 보여 준다(글자를 줄이거나 제목을 자르지 않는다)
-  const hint = sheetStage === 1 && !heights.fits;
+  const fullHeight = h === heights[2];
+  const hint = sheetStage === 1 && !fullHeight && !heights.fits;
   panel.classList.toggle('needs-expand', hint);
-  handle.setAttribute('aria-label', '목록 높이: ' + stageNames[sheetStage] + (hint ? '. 내용이 다 보이지 않아요. 누르면 전체 목록' : '. 누르면 다음 높이로 바뀌어요'));
-  const scroll = sheetStage === 2 && h - heights.fixed < SCROLL_FEED;
+  handle.setAttribute('aria-label', fullHeight ? '목록 높이: 전체. 누르면 지도를 펼쳐요' : '목록 높이: ' + stageNames[sheetStage] + (hint ? '. 내용이 다 보이지 않아요. 누르면 전체 목록' : '. 누르면 다음 높이로 바뀌어요'));
+  const scroll = fullHeight && h - heights.fixed < SCROLL_FEED;
   if (panel.classList.contains('sheet-scroll') !== scroll) { panel.classList.toggle('sheet-scroll', scroll); if (!scroll) panel.scrollTop = 0; }
   if (Math.abs(before - h) > 4) refitAfterSheet();
 }
@@ -1234,8 +1238,8 @@ function fitSheet() { if (!sheetDrag && mobileSheet.matches) applySheetHeight(sh
 panel.addEventListener('transitionend',e=>{if(e.propertyName==='height'){syncTravelMap();scheduleLabels();}});
 function feedTouchAction() {
   const top = panel.classList.contains('sheet-scroll') ? panel.scrollTop : feedEl.scrollTop;
-  feedEl.classList.toggle('sheet-pull', mobileSheet.matches && sheetStage === 2 && top <= 0);
-  panel.classList.toggle('sheet-pull', mobileSheet.matches && sheetStage === 2 && top <= 0 && panel.classList.contains('sheet-scroll'));
+  feedEl.classList.toggle('sheet-pull', mobileSheet.matches && panel.dataset.edge === 'full' && top <= 0);
+  panel.classList.toggle('sheet-pull', mobileSheet.matches && panel.dataset.edge === 'full' && top <= 0 && panel.classList.contains('sheet-scroll'));
 }
 // 명시적으로 다른 화면/분류를 고를 때만 호출한다. 작은 전체 시트는 panel이,
 // 그 외에는 feed가 스크롤하므로 양쪽을 비워 새 화면의 첫 정보를 보여 준다.
@@ -1287,7 +1291,8 @@ function setSheetStage(stage, remember = true) {
 handle.addEventListener('click', e => {
   if (!mobileSheet.matches) return;
   if (suppressSheetClick && e.detail !== 0) { suppressSheetClick = false; return; }
-  setSheetStage((sheetStage + 1) % 3);
+  // 작은 화면에서는 중간과 전체 높이가 같아 한 번 더 눌러야 하던 단계를 건너뛴다.
+  setSheetStage(sheetStage === 1 && panel.dataset.edge === 'full' ? 0 : (sheetStage + 1) % 3);
 });
 panel.addEventListener('pointerdown', e => {
   if (!mobileSheet.matches || !e.isPrimary || e.button !== 0 || sheetDrag || e.target.closest('.main-navigation')) return;
@@ -2208,7 +2213,7 @@ function savedRestaurantContent() {
   return '<li class="explore-source">저장한 맛집 '+savedPlaces.size+'곳 · 현재 자료 확인 '+xs.length+'곳'+(missing?' · 미확인 '+missing+'곳':'')+' · 현재 지역과 관계없이 보여요.</li>'
     +(missing?'<li class="explore-source" role="status">저장 기록은 이 기기에 그대로 있어요. '+missing+'곳의 현재 장소 자료를 '+(pending?'확인하고 있어요.':'확인하지 못했어요.')+(retryNeeded?' <button type="button" data-saved-restaurants-retry'+(pending?' disabled':'')+'>'+(pending?'자료 확인 중…':'저장한 식당 자료 다시 받기')+'</button>':'')+'</li>':'')
     +xs.map(x=>'<li class="festival-card" data-saved-restaurant="'+escapeHtml(x.id)+'"><h3>'+escapeHtml(x.name+(x.branch?' '+x.branch:''))+'</h3><p>'+escapeHtml(x.address)+'</p><a class="food-map" href="explore.html?view=places&amp;place='+encodeURIComponent(x.id)+'&amp;from=saved">지삐 지도에서 보기</a> '+addressLink(x.address)+'</li>').join('')
-    +(savedPlaces.size?'':'<li class="empty">맛집 화면에서 가보고 싶은 식당을 저장해 보세요.</li>');
+    +(savedPlaces.size?'':'<li class="saved-empty"><img src="icons/bukangi-saved.webp" alt="" width="180" height="120"><h3>가보고 싶은 맛집이 생기면</h3><p>식당 옆 저장 버튼으로<br>다음에 갈 맛집을 저장해 보세요.</p><a href="explore.html?view=places">맛집 둘러보기</a></li>');
 }
 function refreshSavedRestaurants() {
   if(mode!=='explore'||exploreLayer!=='outing'||!savedView||outingTheme!=='restaurants')return;
@@ -2238,7 +2243,7 @@ function renderOutingCards() {
   if(outingTheme==='restaurants') {outingPlans=[];outingShown=[];renderOutingMarkers([]);feedEl.innerHTML=savedRestaurantContent();return;}
   if(outingTheme==='plans') {
     const q=outingQuery.trim().toLocaleLowerCase();outingPlans=[...savedPlans.values()].filter(p=>!q||p.stops.some(x=>(x.name+' '+x.district).toLocaleLowerCase().includes(q)));
-    feedEl.innerHTML='<li class="explore-source">저장한 코스 '+outingPlans.length+'개 · 기기에만 보관해요.</li>'+outingPlans.map((p,i)=>outingPlanCard(p,i,true)).join('')+(outingPlans.length?'':'<li class="empty">아직 저장한 코스가 없어요. 코스 화면에서 마음에 드는 데이트 코스를 저장해 보세요.</li>');renderOutingMarkers(outingPlans.flatMap(p=>p.stops));return;
+    feedEl.innerHTML='<li class="explore-source">저장한 코스 '+outingPlans.length+'개 · 기기에만 보관해요.</li>'+outingPlans.map((p,i)=>outingPlanCard(p,i,true)).join('')+(outingPlans.length?'':'<li class="saved-empty"><img src="icons/bukangi-saved.webp" alt="" width="180" height="120"><h3>다음에 여기 갈까?</h3><p>마음에 드는 코스를 저장하면<br>부캉이가 여기에 모아 둘게요.</p><a href="explore.html?view=courses">코스 둘러보기</a></li>');renderOutingMarkers(outingPlans.flatMap(p=>p.stops));return;
   }
   const preview=!selection&&regionPreviewCode&&regionCoverCard(regionPreviewCode);
   if(preview){outingPlans=[];renderOutingMarkers([]);feedEl.innerHTML=nextOutingCard()+preview;return;}
@@ -2259,7 +2264,7 @@ function renderOutingCards() {
   const pending=selection&&[...selection.codes].some(c=>outingPending.has(c));
   const failed=selection&&[...selection.codes].filter(c=>outingErrors.has(c));
   const note=outingCoreFailureNote()+(pending?'<li class="explore-source" role="status">주변 장소를 불러오고 있어요…</li>':'')+(failed?.length?'<li class="explore-source">일부 지역 자료를 받지 못했어요. <button type="button" data-outing-retry>다시 받기</button></li>':'');
-  const empty='<li class="empty">'+(!selection&&outingTheme==='park'?'공원은 위에서 둘러볼 동네를 골라 주세요.':outingTheme==='saved'?'아직 저장한 곳이 없어요. 마음에 드는 장소를 모아보세요.':'조건에 맞는 장소 자료가 없어요. 검색어 또는 지역을 바꿔보세요.')+'</li>';
+  const empty=outingTheme==='saved'&&!q&&!selection?'<li class="saved-empty"><img src="icons/bukangi-saved.webp" alt="" width="180" height="120"><h3>어디부터 가 볼까요?</h3><p>코스에서 마음에 드는 장소를<br>하나씩 저장해 보세요.</p><a href="explore.html?view=courses">장소 찾으러 가기</a></li>':'<li class="empty">'+(!selection&&outingTheme==='park'?'공원은 위에서 둘러볼 동네를 골라 주세요.':outingTheme==='saved'?'아직 저장한 곳이 없어요. 마음에 드는 장소를 모아보세요.':'조건에 맞는 장소 자료가 없어요. 검색어 또는 지역을 바꿔보세요.')+'</li>';
   if(outingTheme==='date') {
     const foods=allPlaceItems().map(x=>({...x,...placeLocation(x)}));
     const seed=koreaDate(new Date())+'|'+outingNonce,key=JSON.stringify([selection.center.code,selection.origin,[...selection.codes].sort(),outingRadius,outingQuery,outingStopCount,seed,outingRevision,foods.filter(NallaeDiscovery.point).map(x=>[x.id,x.lat,x.lon])]);

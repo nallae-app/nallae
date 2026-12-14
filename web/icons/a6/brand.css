@@ -1,0 +1,22 @@
+/* 지삐 A6 · Gaegu Bold lettering, Copyright 2018 The Gaegu Project Authors (OFL)
+   https://github.com/google/fonts/tree/main/ofl/gaegu */
+.mast .brand { min-height: 44px; padding: 0; flex: none; }
+.mast .brand img, .topbar .brand h1 img { width: clamp(98px, 28vw, 108px); height: auto; }
+.topbar .brand h1 { position: static; clip: auto; overflow: visible; width: auto; height: auto; line-height: 0; }
+.topbar .brand p { text-align: center; }
+.brand-head h1 img { width: 132px; height: auto; vertical-align: middle; }
+.a6-light { display: block; }
+.a6-dark { display: none; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .a6-light { display: none; }
+  :root:not([data-theme="light"]) .a6-dark { display: block; }
+}
+:root[data-theme="dark"] .a6-light { display: none; }
+:root[data-theme="dark"] .a6-dark { display: block; }
+@media (max-width: 339px) {
+  .mast #issue-date { white-space: normal; word-break: keep-all; text-align: center; line-height: 1.3; }
+  .topbar .brand h1 img { width: 92px; }
+}
+@media (max-width: 315px) {
+  .mast .brand img { width: 87px; }
+}

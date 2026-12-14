@@ -21,7 +21,7 @@ test('explicit theme selection updates colors and controls without changing the 
   for(const mode of ['light','dark','light']){
     f.click(mode);assert.equal(f.root.dataset.theme,mode);assert.equal(f.root.dataset.themeMode,mode);
     assert.equal(f.root.dataset.mode,'explore');assert.equal(f.root.dataset.navigation,'courses');
-    assert.equal(JSON.stringify(f.untouched),before);assert.equal(f.ctx.location.href,'https://example.test/?appv=88#map');assert.equal(f.favicon.href,'icons/favicon-'+mode+'-32.png');
+    assert.equal(JSON.stringify(f.untouched),before);assert.equal(f.ctx.location.href,'https://example.test/?appv=88#map');assert.equal(f.favicon.href,mode==='dark'?'icons/a6/favicon-dark.png':'icons/a6/favicon.png');
     assert.deepEqual(f.buttons.map(b=>b.attrs['aria-pressed']),['false',String(mode==='light'),String(mode==='dark')]);
     assert.ok(f.metas.every(m=>m.content===(mode==='dark'?'#0B1B33':'#FFF7E8')));
   }

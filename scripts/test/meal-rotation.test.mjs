@@ -65,7 +65,7 @@ test('한국 자정과 복귀에서 오늘·내일 및 실제 메뉴의 장보�
   let timer;
   class Clock extends Date { static now() { return now; } }
   const context = vm.createContext({
-    Date: Clock, clearTimeout() {},
+    Date: Clock, clearTimeout() {}, alternates: {close() {}}, twoMeals: {close() {}}, shared: null,
     setTimeout(callback, duration) {timer = callback; delay = duration;},
     selectDay(offset) {displayedOffsets.push(offset);},
     document: {
@@ -75,6 +75,7 @@ test('한국 자정과 복귀에서 오늘·내일 및 실제 메뉴의 장보�
   });
   vm.runInContext(source('meals/menu-calendar.js'), context);
   const timeConstants = app.slice(app.indexOf('const dayMs ='), app.indexOf('const shortDate ='));
+  vm.runInContext(source('meals/meal-plan.js'), context);
   vm.runInContext(timeConstants + '\nlet baseDay = koreaDay(Date.now()), midnightTimer;\n' + functions, context);
   assert.equal(context.issue(0).cook.name, '대파간장 두부덮밥');
   assert.equal(context.issue(1).cook.name, '두부된장국');
@@ -97,4 +98,75 @@ test('한국 자정과 복귀에서 오늘·내일 및 실제 메뉴의 장보�
   assert.match(app, /addEventListener\('pageshow', refreshDate\)/);
   assert.match(app, /if \(!document\.hidden\) refreshDate\(\)/);
   assert.ok(source('index.html').indexOf('meals/menu-calendar.js') < source('index.html').indexOf('meals/app.js'));
+});
+
+function planFixture(denied = false) {
+  let value;
+  const context = vm.createContext({
+    URL, URLSearchParams, location: {href: 'https://example.com/nallae/?secret=unused'},
+    localStorage: {
+      getItem() { if (denied) throw Error(); return value; },
+      setItem(key, data) { if (denied) throw Error(); value = data; },
+    },
+  });
+  vm.runInContext(source('meals/menu-calendar.js'), context);
+  return vm.runInContext(source('meals/meal-plan.js') + '\nMealPlan', context);
+}
+
+test('감자로 두 끼 결정, 다음 날 레시피 유지, 이미 결정한 내일 덮어쓰기 방지', () => {
+  const plan = planFixture();
+  const day = epochDay('2026-12-14');
+  const {cook, dine} = plan.pair(day);
+  const follow = plan.continuation(cook, day+1);
+  assert.equal(follow.name, '감자');
+  assert.equal(follow.item.name, '감자채전');
+  assert.ok(plan.decide(day, day, 'cook', cook, follow.item));
+  assert.equal(plan.pair(day+1).cook, follow.item);
+  assert.ok(plan.decide(day, day+1, 'dine', dine));
+  assert.equal(plan.decide(day, day, 'cook', cook, follow.item), false);
+  assert.equal(plan.selected(day+1).item, dine);
+  assert.ok(plan.decide(day+1, day+1, 'dine', null));
+  assert.equal(plan.selected(day+1), undefined);
+  assert.equal(plan.pair(day+1).cook, follow.item);
+});
+
+test('두 끼 제안에는 실제 공통 재료가 있고 다른 버섯이나 연두부를 잘못 짝짓지 않는다', () => {
+  const plan = planFixture();
+  for (const cook of plan.choices.cook) {
+    for (let day=0;day<28;day++) {
+      const next = plan.continuation(cook,day);
+      if (!next) continue;
+      assert.notEqual(next.item,cook);
+      const portions = [cook,next.item].map(menu => plan.portion(menu,next.name));
+      assert.ok(portions.every(Boolean));
+      if (next.name === '버섯') assert.ok(portions.some(p=>p.startsWith('버섯 ')));
+      if (next.name === '두부') assert.ok(portions.every(p=>!p.startsWith('연두부')));
+    }
+  }
+});
+
+test('같이 고르기 링크는 날짜와 두 메뉴, 선택만 전달하며 저장을 강제하지 않는다', () => {
+  const plan = planFixture(true);
+  const day = firstMonday;
+  const pair = plan.pair(day);
+  const url = new URL(plan.link(day,pair,'dine'));
+  assert.equal(url.search,'?home=1');
+  assert.deepEqual([...new URLSearchParams(url.hash.slice(1)).keys()],['pick','cook','dine','mode']);
+  const invite = plan.invitation(url.hash,day);
+  assert.equal(invite.dine,pair.dine);
+  assert.equal(invite.kind,'dine');
+  assert.ok(plan.invitation(url.hash,day+1).expired);
+  assert.ok(plan.invitation(url.hash.replace(pair.cook.image,'bad.webp'),day).expired);
+  assert.equal(plan.decide(day,day,'dine',pair.dine),false);
+  assert.equal(plan.selected(day),undefined);
+});
+
+test('장보기는 같은 재료와 단위만 합산하며 다른 단위와 가감 표기를 보존한다', () => {
+  const plan = planFixture();
+  const day = (label,ingredients) => ({label,cook:{name:label,ingredients}});
+  const rows = plan.shopping(day('오늘','감자 1개(약 180g), 대파 ¼대, 물 220mL, 간장 1큰술, 소금 한 꼬집'),
+    day('내일','감자 1개(약 200g), 대파 ¼대, 물 1큰술, 간장 1큰술부터, 소금 한 꼬집'));
+  assert.equal(rows[0][1],'감자 2개(약 380g), 대파 ½대');
+  assert.equal(rows[1][1],'물 220mL, 간장 1큰술, 소금 한 꼬집');
+  assert.equal(rows[2][1],'물 1큰술, 간장 1큰술부터, 소금 한 꼬집');
 });
