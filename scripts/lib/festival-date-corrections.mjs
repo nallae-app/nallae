@@ -8,7 +8,7 @@ const hampyeong = {
   url: 'https://www.hpftf.or.kr/contentsView.do?pageId=www259',
 };
 
-export function correctFestivalDates(data, now) {
+function correctHampyeongDates(data, now) {
   if (!Array.isArray(data?.items)) return data;
   const isEvent = item => item?.sgg === hampyeong.sgg && item.name === hampyeong.name;
   const isStale = item => isEvent(item) && item.id === hampyeong.id;
@@ -20,4 +20,26 @@ export function correctFestivalDates(data, now) {
     : hasCorrectedSource || today > hampyeong.end ? []
     : [{...item, start:hampyeong.start, end:hampyeong.end, url:hampyeong.url}]);
   return {...data, items:items.sort((a,b) => a.start.localeCompare(b.start) || a.name.localeCompare(b.name,'ko'))};
+}
+
+// Geoje City moved this edition to Christmas Day. Keep the source ID and map pin.
+const geoje = {
+  id: 'fest-48310-2026-12-31-jfrsgi',
+  name: '장승포항송년불꽃축제',
+  sgg: '48310',
+  date: '2026-12-25',
+};
+
+export function correctFestivalDates(data, now) {
+  const corrected = correctHampyeongDates(data, now);
+  if (!Array.isArray(corrected?.items)) return corrected;
+  const isEvent = item => item?.sgg === geoje.sgg && item.name === geoje.name;
+  const isStale = item => isEvent(item) && item.id === geoje.id;
+  if (!corrected.items.some(isStale)) return corrected;
+  const today = new Intl.DateTimeFormat('sv-SE', {timeZone:'Asia/Seoul'}).format(now);
+  const isDuplicate = item => isEvent(item) && item.start === geoje.date && item.end === geoje.date;
+  const items = corrected.items.flatMap(item => isStale(item)
+    ? today > geoje.date ? [] : [{...item, start:geoje.date, end:geoje.date}]
+    : isDuplicate(item) && today <= geoje.date ? [] : [item]);
+  return {...corrected, items:items.sort((a,b) => a.start.localeCompare(b.start) || a.name.localeCompare(b.name,'ko'))};
 }
